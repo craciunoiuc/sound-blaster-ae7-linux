@@ -401,3 +401,22 @@ bare-metal 7.1.3 runs, and several of their conclusions turned out wrong.
   (run.c:903-908): 1 click there, 1 at boot.
 - Confirm at boot: snd_hda_codec_ca0132.dyndbg=+p, then journalctl -k
   shows the select_out / switch_put / output_select order.
+
+## DKMS fetch failure of 2026-11-28: retries  2026-11-30
+- make.log (from the 11-28 session): git clone of github.com "Failed to
+  connect to github.com:443 after 0 ms: Could not connect to server" at
+  19:50:58. The journal of 11-28 is rotated out.
+- 0 ms with "Could not connect" = connect() failed at once (no route or
+  refused), not DNS ("Could not resolve host") and not a timeout. Same
+  text with a closed local port.
+- pacman.log: 19:50:11 cachyos-settings post_upgrade restarted
+  systemd-resolved (Discord still connected at 19:50:20: not the cause).
+  19:50:55 35-systemd-udev-reload.hook: udevadm trigger -c change on all
+  devices; udevd applies .link files again (10-wol-enp8s0.link,
+  WakeOnLan=magic, r8169). 19:50:58 dkms hook: fetch fails.
+- Guess, not confirmed: the udev trigger reset enp8s0 for some seconds.
+  Test (user, attended): sudo udevadm trigger -c change -s net, watch
+  ip monitor link / journalctl -kf for "Link is Down".
+- ae7-build.sh: clone, sparse-checkout (blob fetch) and ls-remote run up
+  to 6 times, 10 s apart (50 s). Tested: normal mkdkms build OK; with a
+  closed mirror port 6 tries, then "cannot fetch", exit 1.

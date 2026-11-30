@@ -17,6 +17,26 @@ MODULES=(core:snd-hda-core common:snd-hda-codec controllers:snd-hda-intel codecs
 log() { printf '[ae7-build] %s\n' "$*" >&2; }
 die() { printf '[ae7-build] error: %s\n' "$*" >&2; exit 1; }
 
+# Run a network command up to 6 times, 10 s apart. A package upgrade can stop
+# the network for some seconds (for example udevadm trigger on the NIC).
+retry() {
+	local i
+	for i in 1 2 3 4 5 6; do
+		"$@" && return 0
+		((i < 6)) || break
+		log "network command failed (try $i of 6), next try in 10 s"
+		sleep 10
+	done
+	return 1
+}
+
+# Sparse, blobless clone of the mirror at $tag into ./linux.
+fetch() {
+	rm -rf linux
+	git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" \
+		--filter=blob:none --sparse "$MIRROR" linux
+}
+
 (($# >= 2)) || die "usage: $0 KERNELRELEASE KERNEL_BUILD_DIR [VAR=VALUE...]"
 krel="$1" kdir="$2"
 shift 2
@@ -36,11 +56,13 @@ tag="v$base"
 
 rm -rf linux include Kbuild "${MODULES[@]%%:*}"
 log "fetch $tag from $MIRROR"
-git -c advice.detachedHead=false clone -q --depth 1 --branch "$tag" \
-	--filter=blob:none --sparse "$MIRROR" linux
-git -C linux sparse-checkout set --no-cone /sound/hda/ /include/sound/hdaudio.h
+retry fetch || die "cannot fetch $tag from $MIRROR"
+retry git -C linux sparse-checkout set --no-cone /sound/hda/ /include/sound/hdaudio.h ||
+	die "cannot get the sound/hda files of $tag from $MIRROR"
+refs="$(retry git ls-remote "$ORIGIN" "refs/tags/$tag" "refs/tags/$tag^{}")" ||
+	die "cannot read the $tag tag from $ORIGIN"
 # The peeled line of an annotated tag comes last.
-want="$(git ls-remote "$ORIGIN" "refs/tags/$tag" "refs/tags/$tag^{}" | awk 'END { print $1 }')"
+want="$(awk 'END { print $1 }' <<<"$refs")"
 got="$(git -C linux rev-parse HEAD)"
 [[ -n $want && $got == "$want" ]] || die "$tag is $got on the mirror, ${want:-not found} on kernel.org"
 
