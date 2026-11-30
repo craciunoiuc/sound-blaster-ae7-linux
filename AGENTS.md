@@ -5,9 +5,9 @@ with an AE-7, follow [`README.md`](README.md), "Install the fix".
 
 The Creative AE-7 is a CA0132 HDA controller behind an ASMedia ASM1083/1085
 PCIe-to-PCI bridge. It works on the host since 2026-10-20 with the DKMS package
-`ae7-hda` (guest patches 0002 + 0003) and `iommu=pt`. Driver work happens in a
-QEMU/VFIO rig with a patchable guest kernel; bare-metal reboots are not part of
-the loop.
+`ae7-hda` (guest patches 0002 + 0003, boot relay patches 0005 + 0006) and
+`iommu=pt`. Driver work happens in a QEMU/VFIO rig with a patchable guest
+kernel; bare-metal reboots are not part of the loop.
 
 The card is in one of two modes:
 
@@ -81,7 +81,8 @@ steps.
    result changes what is known, update `reference/findings.md`.
 6. **Keep** a kernel change: commit it on `ae7` in `vm/linux`, then re-export the
    whole series from the repo root (keep the fix patches free of the debug
-   patches, so that `host/dkms/mkdkms.sh` can apply 0002 + 0003 alone):
+   patches, so that `host/dkms/mkdkms.sh` can apply 0002, 0003, 0005 and 0006
+   alone):
    ```sh
    rm -f vm/patches/*.patch
    git -C vm/linux format-patch -o "$PWD/vm/patches" v7.2.10..ae7

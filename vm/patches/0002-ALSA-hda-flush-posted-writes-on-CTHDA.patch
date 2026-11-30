@@ -1,7 +1,7 @@
 From bafd07de40faa03c4ec07cf0a22755b96a68f18c Mon Sep 17 00:00:00 2001
 From: Cezar Craciunoiu <cezar.craciunoiu@gmail.com>
 Date: Tue, 20 Oct 2026 20:39:02 +0300
-Subject: [PATCH 2/4] ALSA: hda: flush posted writes on CTHDA
+Subject: [PATCH 2/6] ALSA: hda: flush posted writes on CTHDA
 
 The Sound Blaster AE-7 and AE-9 put a CA0132 (CTHDA) behind an
 ASMedia ASM1083 bridge. A burst of posted MMIO writes at init stops
@@ -93,5 +93,5 @@ index edebde675..e5cbc1869 100644
  
  	err = snd_device_new(card, SNDRV_DEV_LOWLEVEL, chip, &ops);
 -- 
-2.56.0
+2.56.1
 

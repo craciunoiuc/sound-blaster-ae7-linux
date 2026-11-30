@@ -1,7 +1,7 @@
 From 633e96d4dabff88850f4d1ac98bd5caa476cdefd Mon Sep 17 00:00:00 2001
 From: Cezar Craciunoiu <cezar.craciunoiu@gmail.com>
 Date: Tue, 20 Oct 2026 20:39:02 +0300
-Subject: [PATCH 3/4] ALSA: hda/ca0132: flush region 2 writes
+Subject: [PATCH 3/6] ALSA: hda/ca0132: flush region 2 writes
 
 The AE-7 writes PCI region 2 in bursts, for example eight writes to
 0x304 in a row. Behind the ASM1083 bridge these bursts can stop the
@@ -303,5 +303,5 @@ index 3fe11983d..6f3f937e8 100644
  	if (ca0132_quirk(spec) == QUIRK_AE7) {
  		ca0113_mmio_command_set_type2(codec, 0x48, 0x07, 0x83);
 -- 
-2.56.0
+2.56.1
 

@@ -367,3 +367,37 @@ bare-metal 7.1.3 runs, and several of their conclusions turned out wrong.
   iommu=pt makes FIFO errors rarer, but does not stop them: the driver
   must handle FIFOE (v4 diff).
 
+## back to ae7-hda; boot relay clicks, patches 0005 + 0006  2026-11-30
+- SbAe9-Drv dropped: the mic freezes on a capture FIFO error (FEIE off),
+  and it has no clear advantage over ae7-hda for this host.
+- Relay click at boot on ae7-hda: ON -> OFF -> ON; SbAe9: ON only.
+  Cause (source review, not traced): init selects Headphone (auto
+  detect on, ACM jack sensed). alsactl restore then writes
+  "HP/Speaker Auto Detect" = off before "Output Select" = Headphone.
+  Auto detect off selects the stale out_enum_val (0 = Speakers): the
+  switch chip regs 0x2e/0x30 go 3f -> 00 -> 3f. SbAe9 skips an
+  unchanged output write.
+- 0005: auto detect off keeps the output that auto detect selected
+  (out_enum_val = cur_out_type, notify Output Select). In FIX_PATCHES.
+  Applies on v7.2.10/ae7, v7.3.6, v6.18.65; mkdkms test builds OK for
+  7.3.6 and 6.18.65. Not committed on vm/linux ae7 yet.
+- Switched back (SbAe9 removed, install.sh, 51-ae7.conf), booted 7.3.6
+  with iommu=pt: snd_hda_intel + flush_writes, DSP running, no AER /
+  IO_PAGE_FAULT. Output Select = Headphone, EQ Band5 = 24, stored.
+- Warm reboot with 0005: 2 clicks at boot (was 3). Guess, by source:
+  ca0132_alt_init() (AE-7) sets 0x30:0x32 = 0x3f before the DSP
+  download, select_out sets 0x00 (headphones) after it. SbAe9: 0x32 =
+  FPHPCenterLFE_SelPin; Windows writes only the selected output's
+  value; Kira skips it.
+- 0006: no 0x32 write in ca0132_alt_init() for the AE-7. In
+  FIX_PATCHES; mkdkms test builds OK for 7.3.6 and 6.18.65.
+- 0005 + 0006 (ca0132 srcversion 879BE34438D53D7D206DA96): DSP
+  running, Headphone, no AER / IO_PAGE_FAULT. Cold boot after power
+  off: OK. Warm reboot: 0 clicks at teardown, 2 at boot, as with 0005
+  alone. So 0006 gives no change that can be heard on a warm reboot.
+- Inference: ca0132 leaves the relays on at shutdown. On a warm
+  reboot the card reset drops them (click), then select_out sets
+  Headphone (click). SbAe9 turns the outputs off at shutdown
+  (run.c:903-908): 1 click there, 1 at boot.
+- Confirm at boot: snd_hda_codec_ca0132.dyndbg=+p, then journalctl -k
+  shows the select_out / switch_put / output_select order.

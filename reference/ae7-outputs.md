@@ -31,6 +31,9 @@ optical were not tested.
   serial group 0x48. Rear and Center/Sub come from CA0132 DACs **[I]**.
 - Relay: serial group 0x30 reg 0x30 = 0x00 speakers, 0x3f headphones (Kira
   Backes, [bug 221614 att. 310852](https://bugzilla.kernel.org/attachment.cgi?id=310852)).
+- Reg 0x30:0x32: SbAe9 calls it FPHPCenterLFE_SelPin (0x3f speakers, 0x00
+  headphones). Without the early 0x3f write in `ca0132_alt_init()` (patch
+  0006), a warm reboot still gives 2 clicks at boot, as without 0006.
 - Creative INF, AE-7 = AE-5 values ([verzic](https://github.com/verzic/sb-ae9/blob/HEAD/docs/INVESTIGATION.md)):
   `HPAMP_SHDNPin 0x02010004` = ca0113 GPIO 4, output, inverted;
   `Front_MutePin 0x00010007` = ca0113 GPIO 7; AntiPop 0, DAC 192k sel 1,

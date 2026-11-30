@@ -1,7 +1,7 @@
 From e52b5aa41b765b7894cd1952f0f0e3c211543347 Mon Sep 17 00:00:00 2001
 From: Cezar Craciunoiu <cezar.craciunoiu@gmail.com>
 Date: Tue, 20 Oct 2026 20:23:34 +0300
-Subject: [PATCH 1/4] ALSA: hda: add ae7_debug register dump
+Subject: [PATCH 1/6] ALSA: hda: add ae7_debug register dump
 
 The codec probe on the Sound Blaster AE-7 (CA0132 behind an ASMedia
 ASM1083 bridge) fails or reads a zero vendor ID, but the driver does
@@ -191,5 +191,5 @@ index 28c55c5a2..edebde675 100644
  	if (!azx_bus(chip)->codec_mask) {
  		dev_err(card->dev, "no codecs found!\n");
 -- 
-2.56.0
+2.56.1
 

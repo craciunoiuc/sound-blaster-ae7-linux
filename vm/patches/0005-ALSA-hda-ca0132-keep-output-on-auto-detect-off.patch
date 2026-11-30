@@ -1,0 +1,65 @@
+From 90283a04e1ed26f0b90551420628ecf660ff28c6 Mon Sep 17 00:00:00 2001
+From: Cezar Craciunoiu <cezar.craciunoiu@gmail.com>
+Date: Mon, 30 Nov 2026 17:22:32 +0200
+Subject: [PATCH 5/6] ALSA: hda/ca0132: keep output on auto detect off
+
+When HP/Speaker Auto Detect goes off, the driver selects the last
+manual Output Select value, not the output in use. At boot, alsactl
+restores the switch before Output Select, so the AE-7 output relays
+go from headphone to speakers and back.
+
+When auto detect goes off, copy the output that auto detect selected
+into the Output Select value and notify that control. The output
+then changes only when the user selects another one.
+
+Signed-off-by: Cezar Craciunoiu <cezar.craciunoiu@gmail.com>
+---
+ sound/hda/codecs/ca0132.c | 23 +++++++++++++++++++++--
+ 1 file changed, 21 insertions(+), 2 deletions(-)
+
+diff --git a/sound/hda/codecs/ca0132.c b/sound/hda/codecs/ca0132.c
+index 832935c60..940a633c1 100644
+--- a/sound/hda/codecs/ca0132.c
++++ b/sound/hda/codecs/ca0132.c
+@@ -5547,6 +5547,23 @@ static int ae5_headphone_gain_set(struct hda_codec *codec, long val)
+ 	return 0;
+ }
+ 
++/* When auto detect is off, keep the output that auto detect selected. */
++static void ca0132_keep_auto_output(struct hda_codec *codec)
++{
++	struct ca0132_spec *spec = codec->spec;
++	struct snd_kcontrol *kctl;
++
++	if (spec->vnode_lswitch[VNID_HP_ASEL - VNODE_START_NID] ||
++	    spec->out_enum_val == spec->cur_out_type)
++		return;
++
++	spec->out_enum_val = spec->cur_out_type;
++	kctl = snd_hda_find_mixer_ctl(codec, "Output Select");
++	if (kctl)
++		snd_ctl_notify(codec->card, SNDRV_CTL_EVENT_MASK_VALUE,
++			       &kctl->id);
++}
++
+ /*
+  * gpio pin 1 is a relay that switches on/off, apparently setting the headphone
+  * amplifier to handle a 600 ohm load.
+@@ -5611,10 +5628,12 @@ static int ca0132_vnode_switch_set(struct snd_kcontrol *kcontrol,
+ 	}
+ 
+ 	if (nid == VNID_HP_ASEL) {
+-		if (ca0132_use_alt_functions(spec))
++		if (ca0132_use_alt_functions(spec)) {
++			ca0132_keep_auto_output(codec);
+ 			ca0132_alt_select_out(codec);
+-		else
++		} else {
+ 			ca0132_select_out(codec);
++		}
+ 		return 1;
+ 	}
+ 
+-- 
+2.56.1
+

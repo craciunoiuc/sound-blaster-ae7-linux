@@ -1,0 +1,34 @@
+From 8af2a532333d8f7e3f7b88325882e1a4fd743dab Mon Sep 17 00:00:00 2001
+From: Cezar Craciunoiu <cezar.craciunoiu@gmail.com>
+Date: Mon, 30 Nov 2026 17:22:32 +0200
+Subject: [PATCH 6/6] ALSA: hda/ca0132: drop AE-7 early 0x32 write
+
+On the AE-7, ca0132_alt_init() sets switch chip register 0x30:0x32
+to 0x3f (speakers) before the DSP download, also when headphones
+are selected. Windows writes 0x32 only with the value of the
+selected output.
+
+Do not write 0x32 in ca0132_alt_init() for the AE-7. Only
+ca0132_alt_select_out() sets it, at the end of init.
+
+Signed-off-by: Cezar Craciunoiu <cezar.craciunoiu@gmail.com>
+---
+ sound/hda/codecs/ca0132.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/sound/hda/codecs/ca0132.c b/sound/hda/codecs/ca0132.c
+index 940a633c1..af894c5bb 100644
+--- a/sound/hda/codecs/ca0132.c
++++ b/sound/hda/codecs/ca0132.c
+@@ -9502,7 +9502,7 @@ static void ca0132_alt_init(struct hda_codec *codec)
+ 		chipio_write(codec, 0x18b008, 0x000000f8);
+ 		chipio_write(codec, 0x18b008, 0x000000f0);
+ 		chipio_write(codec, 0x18b030, 0x00000020);
+-		ca0113_mmio_command_set(codec, 0x30, 0x32, 0x3f);
++		/* ca0132_alt_select_out() sets 0x30:0x32 for the selected output. */
+ 		break;
+ 	case QUIRK_ZXR:
+ 		chipio_8051_write_pll_pmu(codec, 0x49, 0x88);
+-- 
+2.56.1
+

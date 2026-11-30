@@ -4,14 +4,15 @@
 # Usage: host/dkms/mkdkms.sh [--kernel RELEASE] [--no-build]
 #
 # Writes vm/build/dkms/ae7-hda/: dkms.conf, ae7-build.sh and the fix patches
-# (vm/patches/0002, 0003). DKMS builds it for each kernel; each build fetches
-# the linux-stable sources of that kernel (network needed). No root needed.
+# (vm/patches/0002, 0003, 0005, 0006). DKMS builds it for each kernel; each
+# build fetches the linux-stable sources of that kernel (network needed). No root
+# needed.
 set -euo pipefail
 
 # shellcheck source=vm/config.sh
 source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../../vm/config.sh"
 
-FIX_PATCHES=(0002 0003)	# Fix only; 0001 and 0004 are debug aids.
+FIX_PATCHES=(0002 0003 0005 0006)	# Fix only; 0001 and 0004 are debug aids.
 
 log() { printf '[mkdkms] %s\n' "$*" >&2; }
 die() { printf '[mkdkms] error: %s\n' "$*" >&2; exit 1; }
