@@ -304,3 +304,66 @@ bare-metal 7.1.3 runs, and several of their conclusions turned out wrong.
   a stock srcversion. Claim needs all four modules in updates/dkms.
   install.sh checks all four (updates/, tag, flush_writes) and runs
   dkms uninstall for a kernel that fails. Test builds OK on both.
+
+## host on SbAe9-Drv 0.13.0 (test)  2026-11-28
+- 7.3.6 / 6.18.65 update: the dkms hook ran ae7-build.sh, git clone of
+  github.com failed ("Failed to connect ... after 0 ms"). No ae7-hda for
+  the new kernels; cause not found (systemd-resolved restarted 45 s
+  before). install.sh rerun by hand: OK on both.
+- SbAe9-Drv 0.13.0 (github.com/3xHelix/SbAe9-Drv): own PCI driver for
+  AE-9/AE-7. posted_flush = our flush_writes (auto behind ASMedia), plus
+  dma_pad: 64 KB after every DMA buffer, so the bridge read-ahead stays
+  mapped (no iommu=pt). AE-7 start-up, DAC (ES9018K2M) and Direct Mode
+  from Windows captures. Firmware: AE-9 image from AECMDMasterInstaller.
+- Installed from source (DKMS, /usr/local/bin tools), ae9-ae7-enable.
+  ae7-hda DKMS stays as the fallback (all four modules, 7.3.6/6.18.65).
+- First boot: ca0132 still had the card. libkmod ignores the install
+  command of a module with a softdep: our "softdep snd_hda_intel pre:
+  vfio-pci" stopped their "install snd_hda_intel" hook (driver_override
+  before load), and their udev rule lost the race. Softdep now
+  commented out in /etc/modprobe.d/ae7-vfio.conf.
+- Second boot: their driver has the card. posted_flush on, 64 KB pad,
+  BAR2+0x4 0x00810009, 0x1c 0x00880680 (as Windows), 536 + 278 verbs
+  and 64 SCP msgs, 0 errors, DAC unmuted after read-back. Host clean.
+- iommu=pt removed: "DMA: 32-bit mask, through the IOMMU", no
+  IO_PAGE_FAULT at boot. Without pt the ae7-hda fallback stops playing
+  after a few seconds (IO_PAGE_FAULT at the ring end). Longer test
+  (rates, mic, suspend) pending.
+- Back to ae7-hda: ae9-ae7-enable --disable --stock, softdep back,
+  WirePlumber 51-ae7.conf back, iommu=pt back.
+
+## SbAe9-Drv: mic freeze on capture FIFO error, patched  2026-11-29
+- Mic (SD0, 48 kHz S32, 8192-frame buffer) froze 3 times in one evening
+  after 10-40 min (Discord, often with a game): the same buffer loops
+  (100 % equal at +8192 frames), LPIB moves at 48 kHz, no xrun, no log.
+- Frozen SD0 0x80 = 0x28100006 (STS FIFOE), after reopen 0x20100006.
+  CTL = RUN|IOCE, FEIE off. IRQ 41 at 46/s frozen (playback only), 93/s
+  good: while FIFOE is set the input DMA stops its writes and IOC.
+- Test: W1C of FIFOE only (debugfs cmd "w0 80 08100006", rb 0x20100006)
+  -> live audio at once, 93/s, same trigger_time. No restart needed.
+  The in-tree driver sets FEIE and clears SD_STS, so ae7-hda was safe.
+- v3 (FEIE on SD0-SD3, count in debugfs state, W1C only), srcversion
+  446853DDB0AA8686BF01BF3, iommu=pt off: boot SD0 0x2010000e. Under
+  stress-ng + fio on nvme2: 1 FIFO error at 829 s, cleared, no freeze,
+  but the mic stuttered: splices at phases 940 and 1023 of each
+  1024-frame period (9x mean step). DMA writes ~83 frames behind LPIB
+  after the error. Reopen under the same load: splices gone.
+- v4 (~/ae7-backup/sbae9-capture-fifo-error.diff): v3 + snd_pcm_stop_xrun
+  on FIFOE, so the prepare resets the stream (SRST, BDL). srcversion
+  BDC14C24ED660BB6A75B349, tree ~/src/sbae9-ae9-driver-0.13.0-fifo.
+  Upstream report: ~/ae7-backup/sbae9-capture-fifo-issue.md.
+- v3 kept, iommu=pt back on: 0 FIFO errors in 80 min (stress-ng + fio
+  and normal use), mic-check ok throughout. Without pt: 4 errors in
+  ~2 h. Inference: IOMMU translation latency overflows the 256-byte
+  input FIFO. Game + Discord sessions with pt still to check.
+
+## SbAe9-Drv 0.13.1 test build e8f03c2  2026-11-30
+- From the maintainers (tarball, srcversion FAF52EF6CA6F5439DA475EC):
+  INTCTL off under chip->lock before the shutdown power-down (our IRQ
+  fix), every running stream stopped at shutdown, extractor install.
+  No mic diff (no FEIE). Host runs it, iommu=pt on.
+- Shutdown "irq 41: nobody cared" storm gone (reboots, power-off).
+- Mic: 2 freezes in 6 h with iommu=pt (without pt: about 1 per 30 min).
+  iommu=pt makes FIFO errors rarer, but does not stop them: the driver
+  must handle FIFOE (v4 diff).
+

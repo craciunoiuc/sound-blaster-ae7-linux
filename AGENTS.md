@@ -18,6 +18,11 @@ The card is in one of two modes:
   cmdline has `pcie_acs_override=downstream,multifunction` so that the card's
   IOMMU group holds only the bridge and the controller. Reboot to go back.
 
+From 2026-11-28 to 2026-11-30 the host ran SbAe9-Drv
+(`snd-hda-codec-creative-ae9`) as a test. It is back on the DKMS `ae7-hda`.
+Read the last `logs/STATUS.md` entry before you change the host or use the VM
+rig.
+
 ## Read first
 
 1. [`reference/findings.md`](reference/findings.md): result, root cause, host
@@ -139,5 +144,3 @@ steps.
 - shellcheck is not installed.
 - The host cmdline lives in `/etc/default/limine` (`KERNEL_CMDLINE[default]`). It
   must not contain `splash`.
-- The old bare-metal flow may have left `/lib/modules/7.1.3-dirty` and a
-  `linux-ae7dbg` limine entry. They are unused. Do not boot them.
